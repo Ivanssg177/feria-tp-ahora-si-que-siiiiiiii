@@ -1,0 +1,141 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard Principal{% endblock %}
+
+{% block content %}
+<div class="dashboard-container">
+    <!-- Encabezado del Dashboard -->
+    <div class="dashboard-header-card">
+        <div class="dashboard-user-info">
+            <div class="user-avatar">
+                <i class="fa-solid fa-user-gear"></i>
+            </div>
+            <div>
+                <h1>Bienvenido, {{ session.get('user_nombre') }} {{ session.get('user_apellido') }}!</h1>
+                <p class="role-badge"><i class="fa-solid fa-circle-check"></i> Usuario Autenticado</p>
+            </div>
+        </div>
+        <div class="dashboard-actions">
+            <a href="{{ url_for('auth.logout') }}" class="btn btn-danger">
+                <i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión
+            </a>
+        </div>
+    </div>
+
+    <!-- Contenido en cuadrículas de datos -->
+    <div class="dashboard-grid">
+        <!-- Tarjeta de Detalles del Perfil -->
+        <div class="grid-card">
+            <div class="grid-card-header">
+                <h3><i class="fa-solid fa-id-card"></i> Datos de tu Cuenta</h3>
+            </div>
+            <div class="grid-card-body">
+                <div class="data-item">
+                    <span class="data-label">Nombre Completo:</span>
+                    <span class="data-value">{{ session.get('user_nombre') }} {{ session.get('user_apellido') }}</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Nombre de Usuario:</span>
+                    <span class="data-value">@{{ session.get('user_username') }}</span>
+                </div>
+                <div class="data-item">
+                    <span class="data-label">Correo Electrónico:</span>
+                    <span class="data-value">{{ session.get('user_email') }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tarjeta de Resumen de Sesión y Seguridad -->
+        <div class="grid-card">
+            <div class="grid-card-header">
+                <h3><i class="fa-solid fa-user-shield"></i> Estado de Seguridad</h3>
+            </div>
+            <div class="grid-card-body">
+                <div class="security-status-ok">
+                    <i class="fa-solid fa-circle-check security-icon-check"></i>
+                    <div>
+                        <h4>Conexión Segura Activa</h4>
+                        <p>Tu sesión está cifrada criptográficamente mediante cookies firmadas por Flask.</p>
+                    </div>
+                </div>
+                <hr class="card-divider">
+                <div class="data-item">
+                    <span class="data-label">ID de Sesión Interno:</span>
+                    <span class="data-value code-value">#{{ session.get('user_id') }}</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Sección de Códigos QR -->
+    <div class="section-title-wrapper">
+        <h2 class="section-title"><i class="fa-solid fa-qrcode"></i> Gestor de Códigos QR</h2>
+        <p class="section-subtitle">Genera, visualiza y descarga tus códigos QR de manera segura.</p>
+    </div>
+
+    <div class="dashboard-grid qr-section">
+        <!-- Generador de QR -->
+        <div class="grid-card">
+            <div class="grid-card-header">
+                <h3><i class="fa-solid fa-plus"></i> Crear Nuevo QR</h3>
+            </div>
+            <div class="grid-card-body">
+                <form action="{{ url_for('auth.generate_qr') }}" method="POST" class="qr-form">
+                    <div class="form-group-qr">
+                        <label for="nombre" class="form-label-qr">Nombre / Etiqueta del QR</label>
+                        <input type="text" id="nombre" name="nombre" placeholder="Ej: Enlace de mi perfil" required class="form-input-qr">
+                    </div>
+                    <div class="form-group-qr">
+                        <label for="contenido" class="form-label-qr">Contenido / URL</label>
+                        <textarea id="contenido" name="contenido" placeholder="Ingresa texto, enlaces, o información a codificar" required class="form-input-qr form-textarea-qr" rows="3"></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary btn-block btn-qr-generate">
+                        <i class="fa-solid fa-wand-magic-sparkles"></i> Generar Código QR
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Historial de QR -->
+        <div class="grid-card">
+            <div class="grid-card-header">
+                <h3><i class="fa-solid fa-clock-rotate-left"></i> Tus Códigos QR</h3>
+            </div>
+            <div class="grid-card-body qr-history-container">
+                {% if codigos %}
+                    <div class="qr-list">
+                        {% for qr in codigos %}
+                            <div class="qr-item">
+                                <div class="qr-image-wrapper">
+                                    <img src="data:image/png;base64,{{ qr.imagen_base64 }}" alt="QR: {{ qr.nombre }}" class="qr-thumbnail">
+                                </div>
+                                <div class="qr-info">
+                                    <h4>{{ qr.nombre }}</h4>
+                                    <p class="qr-content" title="{{ qr.contenido }}">{{ qr.contenido }}</p>
+                                    <span class="qr-date"><i class="fa-solid fa-calendar-day"></i> {{ qr.created_at.strftime('%d/%m/%Y %H:%M') if qr.created_at else '' }}</span>
+                                </div>
+                                <div class="qr-actions">
+                                    <a href="data:image/png;base64,{{ qr.imagen_base64 }}" download="QR_{{ qr.nombre | replace(' ', '_') }}.png" class="btn-qr-action btn-qr-download" title="Descargar Código QR">
+                                        <i class="fa-solid fa-download"></i>
+                                    </a>
+                                    <form action="{{ url_for('auth.delete_qr', qr_id=qr.id) }}" method="POST" onsubmit="return confirm('¿Estás seguro de que deseas eliminar este código QR?');" style="display:inline;">
+                                        <button type="submit" class="btn-qr-action btn-qr-delete" title="Eliminar">
+                                            <i class="fa-solid fa-trash-can"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="no-qr-placeholder">
+                        <i class="fa-solid fa-qrcode placeholder-icon"></i>
+                        <p>Aún no has generado códigos QR.</p>
+                        <p class="placeholder-hint">Usa el formulario de la izquierda para generar tu primer QR.</p>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

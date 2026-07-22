@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Sistema de Autenticación{% endblock %} - SmartPass</title>
+    <!-- Google Fonts (Outfit) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- FontAwesome para iconos modernos -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Estilos personalizados -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Barra de Navegación Premium -->
+    <header class="navbar">
+        <div class="navbar-container">
+            <a href="/" class="brand">
+                <i class="fa-solid fa-shield-halved brand-icon"></i>
+                <span>Smart<span>Pass</span></span>
+            </a>
+            <nav class="nav-links">
+                {% if session.get('user_id') %}
+                    <a href="{{ url_for('auth.dashboard') }}" class="nav-link"><i class="fa-solid fa-chart-line"></i> Dashboard</a>
+                    <a href="{{ url_for('auth.logout') }}" class="nav-link logout-btn"><i class="fa-solid fa-right-from-bracket"></i> Cerrar Sesión</a>
+                {% else %}
+                    <a href="{{ url_for('auth.login') }}" class="nav-link"><i class="fa-solid fa-right-to-bracket"></i> Iniciar Sesión</a>
+                    <a href="{{ url_for('auth.register') }}" class="nav-link register-nav-btn"><i class="fa-solid fa-user-plus"></i> Registrarse</a>
+                {% endif %}
+            </nav>
+        </div>
+    </header>
+
+    <!-- Contenedor Principal del Contenido -->
+    <main class="content-wrapper">
+        <!-- Renderizado de alertas Flash de Flask -->
+        <div class="flash-messages" id="flash-container">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'error' if category == 'danger' or category == 'error' else category }}">
+                            <span class="alert-icon">
+                                {% if category == 'success' %}
+                                    <i class="fa-solid fa-circle-check"></i>
+                                {% elif category == 'error' or category == 'danger' %}
+                                    <i class="fa-solid fa-circle-xmark"></i>
+                                {% else %}
+                                    <i class="fa-solid fa-circle-info"></i>
+                                {% endif %}
+                            </span>
+                            <span class="alert-message">{{ message }}</span>
+                            <button class="close-alert-btn" onclick="this.parentElement.remove()">&times;</button>
+                        </div>
+                    {% endfor %}
+                {% endif %}
+            {% endwith %}
+        </div>
+
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Pie de Página -->
+    <footer class="footer">
+        <p>&copy; 2026 SmartPass. Todos los derechos reservados. Creado con fines de demostración segura.</p>
+    </footer>
+
+    <!-- Lógica de validación frontend común -->
+    <script src="{{ url_for('static', filename='js/auth.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>
